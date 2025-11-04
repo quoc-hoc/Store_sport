@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sports Shop</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <div class="left">
+  <a href="{{ url_for('index') }}" class="logo-link">
+    <img src="{{ url_for('static', filename='images/logo.png') }}" class="logo" onerror="this.style.display='none'">
+  </a>
+  <div class="address">Học viện Công nghệ Bưu Chính Viễn Thông</div>
+</div>
+
+
+    <!-- ✅ FORM TÌM KIẾM HOẠT ĐỘNG -->
+    <div class="center">
+      <form class="search" action="{{ url_for('search') }}" method="get">
+        <input type="text" name="q" placeholder="Tìm giày..." value="{{ request.args.get('q','') }}">
+        <button type="submit">Tìm</button>
+      </form>
+    </div>
+
+<div class="right">
+  <a href="{{ url_for('cart') }}" class="cart-link has-badge">
+    🛒 <span>Giỏ hàng</span>
+    <span id="cart-badge" class="badge-bubble" hidden>0</span>
+  </a>
+  {% if session.get('user') %}
+    <a href="{{ url_for('profile') }}" class="auth-link">Hồ sơ</a>
+    <span class="welcome">👋 Xin chào, <b>{{ session['user'] }}</b></span>
+    <a href="{{ url_for('logout') }}" class="auth-link">Đăng xuất</a>
+  {% else %}
+    <a href="{{ url_for('login') }}" class="auth-link">Đăng nhập</a>
+    <a href="{{ url_for('register') }}" class="auth-link">Đăng ký</a>
+  {% endif %}
+</div>
+
+  </div>
+  <nav class="main-nav">
+    <a href="{{ url_for('index') }}">Trang chủ</a> |
+    <a href="{{ url_for('cart') }}">Giỏ hàng</a>
+  </nav>
+</header>
+
+<main class="container">{% block content %}{% endblock %}</main>
+<!-- Map: XQJP+9X Hà Đông, Hà Nội -->
+<!-- 🗺️ Map vị trí PTIT Hà Đông -->
+
+<footer class="footer">
+  <div class="footer-content" style="
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    gap:20px;
+  ">
+    <!-- Cột 1: Thông tin liên hệ -->
+    <div class="footer-left" style="flex:1; min-width:220px;">
+      <strong>© 2025 Sports Shop</strong><br>
+      <span>📍 Học viện Công nghệ Bưu chính Viễn thông (PTIT), Hà Nội</span><br>
+      <span>📞 0909 123 456</span><br><br>
+
+      <a href="https://www.facebook.com/ngoc.quoc.29" target="_blank" class="social-link">🌐 Facebook</a>
+      &nbsp;
+      <a href="https://www.facebook.com/kikyou.desu" class="social-link">✉️ Email</a>
+    </div>
+
+    <!-- Cột 2: Bản đồ nhỏ -->
+    <div class="footer-map" style="
+      width:300px; height:300px;
+      border-radius:12px; overflow:hidden;
+      box-shadow:0 0 8px rgba(0,0,0,0.2);
+    ">
+      <iframe
+        src="https://www.google.com/maps?q=20.995472,105.808222&z=16&output=embed"
+        width="100%" height="100%"
+        style="border:0;" allowfullscreen=""
+        loading="lazy" referrerpolicy="no-referrer-when-downgrade">
+      </iframe>
+    </div>
+  </div>
+</footer>
+
+
+      <a href="https://www.facebook.com/ngoc.quoc.29" target="_blank" class="social-link">🌐 Facebook</a>
+      <a href="https://www.facebook.com/kikyou.desu" class="social-link">✉️ Email</a>
+
+
+<script>
+const ADD_TO_CART_URL_TMPL = "{{ url_for('add_to_cart', pid=0) }}";
+
+function setBadge(count){
+  const b = document.getElementById('cart-badge');
+  if(!b) return;
+  if (count > 0){ b.textContent = count; b.hidden = false; }
+  else { b.hidden = true; }
+}
+function refreshBadge(){
+  fetch('{{ url_for("cart_count") }}')
+    .then(r=>r.json())
+    .then(j=> setBadge(j.count||0))
+    .catch(()=>{ /* ignore */ });
+}
+// Gọi khi load mọi trang
+document.addEventListener('DOMContentLoaded', refreshBadge);
+
+// Thêm vào giỏ (size mặc định M nếu gọi từ danh sách)
+function addToCart(pid){
+  const url = ADD_TO_CART_URL_TMPL.replace('/0', '/' + String(pid));
+  fetch(url, {
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({ size:'M', qty:1 })
+  })
+  .then(r => r.json())
+  .then(j => {
+    if (!j || j.ok !== true) { alert((j && j.message) || 'Không thể thêm vào giỏ.'); return; }
+    if (typeof j.count === 'number') setBadge(j.count); else refreshBadge();
+    alert('Đã thêm vào giỏ!');
+  })
+  .catch(() => alert('Không thể thêm vào giỏ.'));
+}
+</script>
+</body>
+</html>

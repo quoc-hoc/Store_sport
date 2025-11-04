@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="section-title">🧾 Phiếu gửi hàng</h2>
+<div class="slip">
+  <div class="slip-head">
+    <div>
+      <div><strong>Mã đơn:</strong> #{{ "%06d" % order.id }}</div>
+      <div><strong>Ngày tạo:</strong> {{ created_at_str }}</div>
+    </div>
+    <div class="slip-status"><span class="badge">{{ (order.status or 'pending')|capitalize }}</span></div>
+  </div>
+
+  <div class="slip-two-cols">
+    <div>
+      <h3>Người nhận</h3>
+      <p><strong>{{ user.username }}</strong></p>
+      <p>📞 {{ user.phone or "—" }}</p>
+      <p>📍 {{ user.address or "—" }}</p>
+    </div>
+    <div>
+      <h3>Thanh toán</h3>
+      <p>Phương thức: COD (thanh toán khi nhận hàng)</p>
+      <p>Tổng tiền: <strong>{{ total|vnd }}</strong></p>
+    </div>
+  </div>
+
+  <table class="slip-table">
+    <thead>
+      <tr><th>Sản phẩm</th><th style="width:100px;">Size</th><th style="width:120px;">Đơn giá</th><th style="width:80px;">SL</th><th style="width:140px;">Tạm tính</th></tr>
+    </thead>
+    <tbody>
+      {% for it in items %}
+      <tr>
+        <td>{{ it.name }}</td>
+        <td>{{ it.size or '—' }}</td>
+        <td>{{ it.price|vnd }}</td>
+        <td>{{ it.qty|int0 }}</td>
+        <td>{{ it.subtotal|vnd }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td colspan="4" class="text-right"><strong>Tổng cộng</strong></td><td><strong>{{ total|vnd }}</strong></td></tr>
+    </tfoot>
+  </table>
+
+  <div class="slip-actions"><a class="btn-outline" href="{{ url_for('index') }}">↩ Tiếp tục mua</a></div>
+</div>
+
+
+{% endblock %}

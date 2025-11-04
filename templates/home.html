@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="section-title">🔥 Giày Bóng Đá Mới Nhất 🔥</h2>
+
+<div class="product-grid">
+  {% for p in products %}
+  <div class="product-card">
+    <img src="{{ url_for('static', filename='images/' + (p.image or 'default.webp')) }}" alt="{{ p.name }}">
+    <h3>{{ p.name }}</h3>
+    <p class="price">{{ "{:,.0f}₫".format(p.price) }}</p>
+    <button class="btn-add" onclick="addToCart({{ p.id }})">Thêm vào giỏ</button>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

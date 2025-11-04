@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+
+
+
+<div class="pd-wrap">
+  <div class="pd-left">
+    <img src="{{ url_for('static', filename='images/' + (p.image or 'default.webp')) }}" alt="{{ p.name }}">
+  </div>
+
+  <div class="pd-right">
+    <h2 class="pd-name">{{ p.name }}</h2>
+    <div class="pd-price">{{ "{:,.0f}".format(p.price) }} ₫</div>
+
+    {% if p.description %}
+      <p class="pd-desc">{{ p.description }}</p>
+    {% endif %}
+
+    {% set size_list = (p.sizes.split(',') if p.sizes else []) %}
+    {% if size_list|length > 0 %}
+      <label class="pd-label">Chọn size</label>
+      <div class="pd-sizes">
+        {% for s in size_list %}
+          {% set sv = s.strip() %}
+          <button type="button" class="size-chip" data-size="{{ sv }}" onclick="pickSize(this)">{{ sv }}</button>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <label class="pd-label">Số lượng</label>
+    <div class="qty-row">
+      <button type="button" class="qty-btn" onclick="chgQty(-1)">–</button>
+      <input id="qty" type="number" min="1" value="1">
+      <button type="button" class="qty-btn" onclick="chgQty(1)">+</button>
+    </div>
+
+    <div class="pd-actions">
+      <button class="btn-primary" onclick="addToCartWithSize({{ p.id }})">Thêm vào giỏ</button>
+    </div>
+
+    <div id="pd-msg" class="pd-msg" hidden></div>
+  </div>
+</div>
+
+
+
+<script>
+// chọn size
+let currentSize = ({{ (size_list[0]|tojson) if size_list else '"M"' }});
+function pickSize(el){
+  document.querySelectorAll('.size-chip').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  currentSize = el.dataset.size;
+}
+// set default active size nếu có
+document.addEventListener('DOMContentLoaded', ()=>{
+  const first = document.querySelector('.size-chip');
+  if(first){ first.classList.add('active'); currentSize = first.dataset.size; }
+});
+
+// đổi qty
+function chgQty(d){
+  const ip = document.getElementById('qty');
+  const v = Math.max(1, parseInt(ip.value||1,10) + d);
+  ip.value = v;
+}
+
+// thêm vào giỏ với size + qty
+function addToCartWithSize(pid){
+  const qty = parseInt(document.getElementById('qty').value||1,10);
+  const msg = document.getElementById('pd-msg');
+
+  fetch("{{ url_for('add_to_cart', pid=0) }}".replace('/0','/'+pid), {
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({ size: currentSize || 'M', qty: qty })
+  })
+  .then(r=>r.json())
+  .then(j=>{
+    if(!j || j.ok!==true){
+      msg.hidden=false; msg.className='pd-msg err';
+      msg.textContent=(j && j.message) || 'Không thể thêm vào giỏ.';
+      return;
+    }
+    // cập nhật badge tổng
+    if(typeof j.count === 'number' && window.setBadge){ setBadge(j.count); }
+    else if(window.refreshBadge){ refreshBadge(); }
+
+    msg.hidden=false; msg.className='pd-msg ok';
+    msg.textContent='Đã thêm vào giỏ!';
+  })
+  .catch(()=>{
+    msg.hidden=false; msg.className='pd-msg err';
+    msg.textContent='Không thể thêm vào giỏ.';
+  });
+}
+</script>
+
+{% endblock %}

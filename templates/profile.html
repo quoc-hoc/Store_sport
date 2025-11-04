@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 style="margin: 12px 0 16px;">👤 Hồ sơ cá nhân</h2>
+
+{% if message %}
+<div class="alert alert-success">{{ message }}</div>
+{% endif %}
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<div class="profile-page">
+  <!-- Cập nhật hồ sơ -->
+  <form method="post" class="card">
+    <input type="hidden" name="action" value="update_profile">
+    <div class="card-header">Thông tin cơ bản</div>
+    <div class="card-body">
+      <label class="field">
+        <span>Tên đăng nhập</span>
+        <input type="text" value="{{ user.username }}" disabled>
+      </label>
+      <label class="field">
+        <span>Số điện thoại</span>
+        <input type="text" name="phone" value="{{ user.phone or '' }}" placeholder="VD: 0901234567" required>
+      </label>
+      <label class="field">
+        <span>Địa chỉ</span>
+        <input type="text" name="address" value="{{ user.address or '' }}" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành" required>
+      </label>
+    </div>
+    <div class="card-footer">
+      <button class="btn-primary" type="submit">Lưu thay đổi</button>
+    </div>
+  </form>
+
+  <!-- Đổi mật khẩu -->
+  <form method="post" class="card">
+    <input type="hidden" name="action" value="change_password">
+    <div class="card-header">Đổi mật khẩu</div>
+    <div class="card-body">
+      <label class="field">
+        <span>Mật khẩu hiện tại</span>
+        <input type="password" name="current_password" required>
+      </label>
+      <label class="field">
+        <span>Mật khẩu mới</span>
+        <input type="password" name="new_password" minlength="6" required>
+      </label>
+      <label class="field">
+        <span>Nhập lại mật khẩu mới</span>
+        <input type="password" name="confirm_password" minlength="6" required>
+      </label>
+    </div>
+    <div class="card-footer">
+      <button class="btn-secondary" type="submit">Đổi mật khẩu</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

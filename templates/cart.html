@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cart.css') }}">
+<style>
+.size-select{min-width:84px;height:34px;padding:4px 8px;border:1px solid #ddd;border-radius:6px;background:#fff}
+</style>
+{% endblock %}
+{% block content %}
+<h2 class="section-title">🛒 Giỏ hàng</h2>
+
+{% if not items %}
+<p>Giỏ hàng trống. <a href="{{ url_for('index') }}">Tiếp tục mua sắm</a></p>
+{% else %}
+<div class="cart-wrap">
+  <table class="cart-table">
+    <thead>
+      <tr>
+        <th></th><th>Sản phẩm</th><th>Size</th><th>Đơn giá</th>
+        <th style="width:160px;">Số lượng</th><th>Tạm tính</th><th></th>
+      </tr>
+    </thead>
+    <tbody id="cart-body">
+    {% for it in items %}
+      <tr id="row-{{ it.product.id }}-{{ it.size }}">
+        <td><img src="{{ url_for('static', filename='images/' + (it.product.image or 'default.webp')) }}" class="cart-thumb"></td>
+        <td class="cart-name">{{ it.product.name }}</td>
+        <td class="cart-size">
+          {% set all_sizes = (it.product.sizes or '38,39,40,41,42,43') %}
+          {% set size_list = all_sizes.split(',') %}
+          <select class="size-select" data-pid="{{ it.product.id }}" data-old-size="{{ it.size }}">
+            {% for s in size_list %}
+              {% set s_trim = s.strip() %}
+              {% if s_trim %}
+                <option value="{{ s_trim }}" {% if s_trim==it.size %}selected{% endif %}>{{ s_trim }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </td>
+        <td class="cart-price">{{ it.product.price|vnd }}</td>
+        <td>
+          <div class="qty-box">
+            <button class="qty-btn" data-role="dec" data-pid="{{ it.product.id }}" data-size="{{ it.size }}">−</button>
+            <input class="qty-input" id="qty-{{ it.product.id }}-{{ it.size }}" type="number" min="0" value="{{ it.qty }}">
+            <button class="qty-btn" data-role="inc" data-pid="{{ it.product.id }}" data-size="{{ it.size }}">+</button>
+          </div>
+        </td>
+        <td class="cart-subtotal" id="sub-{{ it.product.id }}-{{ it.size }}">{{ it.subtotal|vnd }}</td>
+        <td><button class="remove-btn" data-role="remove" data-pid="{{ it.product.id }}" data-size="{{ it.size }}">🗑</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="5" class="text-right"><b>Tổng cộng</b></td>
+        <td colspan="2"><b id="cart-total">{{ total|vnd }}</b></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="cart-actions">
+    <form method="post" action="{{ url_for('checkout') }}" style="display:inline;">
+      <button class="btn-primary">Thanh toán</button>
+    </form>
+    <button class="btn-outline" id="btn-clear">Xóa toàn bộ giỏ</button>
+    <a class="btn-link" href="{{ url_for('index') }}">↩ Tiếp tục mua</a>
+  </div>
+</div>
+{% endif %}
+
+<script>
+function fmt(v){ try{ return new Intl.NumberFormat('vi-VN').format(v)+'₫'; } catch{ return v+'₫'; } }
+function ensureInt(v){ const n=parseInt(v,10); return isNaN(n)||n<0?0:n; }
+
+function onQtyChange(pid, size, nextQty){
+  fetch('{{ url_for("cart_update") }}', {
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({ pid: pid, qty: nextQty, size: size })
+  })
+  .then(r=>r.json())
+  .then(j=>{
+    if(!j || j.ok!==true){ alert(j.message||'Lỗi cập nhật giỏ'); return; }
+    const rowId = 'row-'+pid+'-'+size;
+    const subId = 'sub-'+pid+'-'+size;
+    if(j.qty===0){ document.getElementById(rowId)?.remove(); }
+    else { document.getElementById('qty-'+pid+'-'+size).value = j.qty; }
+    if(document.getElementById(subId)) document.getElementById(subId).textContent = fmt(j.itemSubtotal||0);
+    document.getElementById('cart-total').textContent = fmt(j.total||0);
+    if((j.total||0)===0) location.reload();
+  })
+  .catch(()=>alert('Không thể cập nhật giỏ'));
+}
+
+document.getElementById('cart-body')?.addEventListener('click', (e)=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  const role = btn.dataset.role, pid = parseInt(btn.dataset.pid,10);
+  const size = btn.dataset.size;
+  if(!pid || !size) return;
+  const ip = document.getElementById('qty-'+pid+'-'+size);
+  const cur = ensureInt(ip.value);
+  if(role==='inc') onQtyChange(pid, size, cur+1);
+  if(role==='dec') onQtyChange(pid, size, Math.max(0,cur-1));
+  if(role==='remove') {
+    fetch('{{ url_for("cart_remove") }}', {
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({ pid: pid, size: size })
+    }).then(r=>r.json()).then(j=>{
+      document.getElementById('row-'+pid+'-'+size)?.remove();
+      document.getElementById('cart-total').textContent = fmt(j.total||0);
+      if((j.total||0)===0) location.reload();
+    }).catch(()=>alert('Không thể xóa sản phẩm'));
+  }
+});
+
+// change qty by input OR change size
+document.getElementById('cart-body')?.addEventListener('change', (e)=>{
+  const ip = e.target.closest('.qty-input');
+  if(ip){
+    const m = ip.id.match(/^qty-(\d+)-(.*)$/); if(!m) return;
+    const pid = parseInt(m[1],10), size = m[2];
+    onQtyChange(pid, size, ensureInt(ip.value));
+    return;
+  }
+
+  const sel = e.target.closest('.size-select');
+  if(sel){
+    const pid = parseInt(sel.dataset.pid, 10);
+    const oldSize = sel.dataset.oldSize;
+    const newSize = sel.value;
+    if(!pid || !oldSize || !newSize || oldSize === newSize) return;
+
+    fetch('{{ url_for("cart_change_size") }}', {
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({ pid: pid, old_size: oldSize, new_size: newSize })
+    })
+    .then(r=>r.json())
+    .then(j=>{
+      if(!j || j.ok!==true){ alert(j.message||'Không đổi được size'); sel.value = oldSize; return; }
+
+      const oldRowId = 'row-'+pid+'-'+oldSize;
+      const newRowId = 'row-'+pid+'-'+newSize;
+
+      if(document.getElementById(newRowId)){
+        location.reload(); // có dòng đích -> server đã merge
+        return;
+      }
+
+      // cập nhật id các phần tử
+      const row = document.getElementById(oldRowId);
+      if(row){ row.id = newRowId; }
+      const qtyIp = document.getElementById('qty-'+pid+'-'+oldSize);
+      if(qtyIp){ qtyIp.id = 'qty-'+pid+'-'+newSize; }
+      const subTd = document.getElementById('sub-'+pid+'-'+oldSize);
+      if(subTd){ subTd.id = 'sub-'+pid+'-'+newSize; }
+
+      sel.dataset.oldSize = newSize;
+      document.getElementById('cart-total').textContent = fmt(j.total || 0);
+    })
+    .catch(()=>{ alert('Lỗi kết nối'); sel.value = oldSize; });
+  }
+});
+
+document.getElementById('btn-clear')?.addEventListener('click', ()=>{
+  if(!confirm('Xóa toàn bộ giỏ hàng?')) return;
+  fetch('{{ url_for("cart_clear") }}',{method:'POST'})
+  .then(r=>r.json())
+  .then(j=>{
+    if(!j||j.ok!==true){alert('Lỗi xóa giỏ');return;}
+    location.reload();
+  }).catch(()=>alert('Không thể xóa giỏ'));
+});
+</script>
+{% endblock %}

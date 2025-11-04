@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="form-wrap">
+  <div class="form-card">
+    <h2>Đăng ký</h2>
+    <p class="desc">Tạo tài khoản để nhận ưu đãi & theo dõi đơn hàng.</p>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="post">
+      <div class="form-row"><label for="username">Username</label><input id="username" name="username" class="form-input" required></div>
+      <div class="form-row"><label for="password">Mật khẩu</label><input id="password" name="password" type="password" class="form-input" required></div>
+      <div class="form-row"><label for="phone">Số điện thoại</label><input id="phone" name="phone" class="form-input" placeholder="09xxxxxxxx" required></div>
+      <div class="form-row"><label for="address">Địa chỉ</label><input id="address" name="address" class="form-input" placeholder="Số nhà, đường, phường/xã, quận/huyện, TP/Tỉnh" required></div>
+      <div class="form-actions"><button class="btn-primary" type="submit">Tạo tài khoản</button></div>
+    </form>
+    <div class="form-note">Đã có tài khoản? <a href="{{ url_for('login') }}">Đăng nhập</a></div>
+  </div>
+</div>
+{% endblock %}
